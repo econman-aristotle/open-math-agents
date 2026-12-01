@@ -26,6 +26,16 @@ The checked finite lemma `somewhere` says: given sets of allowed odd primes $P,Q
 
 Here is a further paper-and-pencil corollary, **not a Lean formalization of the analytic input**. Fix any residue $s$ modulo 421. Choose $a,b\in A$ with $a+b\equiv s$. For each sufficiently large integer $X$, the prime number theorem in fixed arithmetic progressions gives at least $X/(840\log X)$ primes in $(X,2X]$ in each of these two classes: subtract the estimates at $X$ and $2X$, noting that $\varphi(421)=420$.[5] Their ordered pairs give at least $X^2/(840^2\log^2 X)$ representations, supported on at most $2X+1\le3X$ target integers. Thus **some even** $n\equiv s\pmod{421}$ in $(2X,4X]$ has $G_A(n)\ge X/(3\cdot840^2\log^2 X)$. This exceeds $22(4X)^{1/11}$ for sufficiently large $X$. There are only 421 classes, so the onset can be taken uniform over those classes. The target $n$ depends on the averaging; no argument here selects an arbitrary prescribed even integer. This is precisely where the attempted universal proof stops.
 
+## What congruence information can prove
+
+`Profinite421.lean` proves an unconditional statement about **all positive moduli**, not just 421. Given an even target $n$, a modulus $m>0$, and a bound $X$, there is an admitted odd prime $p>X$ such that for every $Y$ there is an admitted odd prime $q>Y$ with $p+q\equiv n\pmod m$. The quantifier order matters: $p$ may depend on $n,m,X$, not on $Y$. Here “admitted” means that the residue modulo 421 is in $A$.
+
+For $M=421m$, choose a first-summand residue at every prime divisor $\ell$ of $M$ that differs from both $0$ and $n$ modulo $\ell$. At $\ell=421$ use the checked residue pair in $A$; elsewhere use 1 unless $n\equiv1\pmod\ell$, in which case use 2. The latter case never occurs at $\ell=2$ because $n$ is even. The Chinese remainder theorem gives a simultaneous choice $a$. Set $b=n+Ma-a$, so $a+b\equiv n\pmod M$ and each of $a,b$ is coprime to $M$. Apply [Mathlib's Dirichlet theorem at the build pin](https://github.com/leanprover-community/mathlib4/blob/0df444a360eaa60ab8c11dca51a86af692955474/Mathlib/NumberTheory/LSeries/PrimesInAP.lean#L460-L465) in the two progressions. All of this is kernel-checked, including the application of Dirichlet's theorem; it does not use a Goldbach assertion.
+
+**A test that separates modular witnesses from an exact pair.** All 96 admitted classes already contain an odd prime at most 9,547 (`all_classes_occupied`). Nonetheless 11,002 has no representation by two admitted primes (`at_11002`). Its ordinary Goldbach representation $11{,}002=23+10{,}979$ is checked in the same proof. This is below the tail cutoff of 50,000, so it refutes neither that hypothesis nor Goldbach. Even passing the modular existence assertion for every positive modulus does not imply an exact admitted representation. When $m>n$, the extra bound $p+q<n+m$ would turn the congruence into equality (`eq_of_no_wrap`); Dirichlet's theorem here supplies no such upper bound.
+
+The finite obstruction is checked using only the ten possible first residues and quotient $\lfloor p/421\rfloor<27$. In these cells proper divisors from $\{2,3,5,7,11,13,17,23,47\}$ suffice to eliminate all pairs for which both terms are at least 2 and sum to 11,002. Each positive prime witness in the 96 classes is checked by trial division below 106, with a separate proof of sufficiency from the least-prime-factor bound. See `modular-kernel.log` for all five exported theorem audits. This addendum identifies a failed strategy; it does not remove the pointwise lower-bound hypothesis.
+
 ## Reproducible arithmetic (external to Lean)
 
 * **Every even $4\le n\le10^6$.** A Python sieve plus exact carry-free integer squaring and a separate C++ trial-division plus pair enumeration agreed on every one of the 499,999 coefficients. All 475,000 evens in $50{,}000<n\le10^6$ satisfy the displayed strict inequality. The smallest ordered count there is 6, first attained at 52,516: the three unordered pairs are $(5009,47507),(14669,37847),(22247,30269)$. The last zero for the restricted count within the tested range is 11,002, even though $11{,}002=23+10{,}979$ is an ordinary Goldbach partition. This tests the new restriction, not a new record for ordinary Goldbach.
@@ -41,6 +51,7 @@ Use a built checkout of Formal Conjectures `9097e2f90e66d2f6244209cb1c07f7120d17
 
 ```bash
 bash replay.sh /absolute/path/to/formal-conjectures /absolute/path/to/empty-replay-directory
+bash profinite_check.sh /absolute/path/to/formal-conjectures /absolute/path/to/empty-replay-directory /absolute/path/to/a-second-replay-directory
 g++ -O2 -std=c++17 -Wall -Wextra -Werror audit.cpp -o wheel-audit
 ./wheel-audit 1000000 counts.le32
 python3 verify_wheel.py --compare counts.le32
